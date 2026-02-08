@@ -8,7 +8,6 @@ and letsbonk.fun platforms via WebSocket logsSubscribe.
 import asyncio
 import json
 from collections.abc import Awaitable, Callable
-from time import monotonic
 
 import websockets
 from solders.pubkey import Pubkey
@@ -138,10 +137,14 @@ class CopyTradeListener(BaseTokenListener):
                             pass
 
             except websockets.exceptions.ConnectionClosed:
-                logger.warning("WebSocket connection closed. Reconnecting in 5 seconds...")
+                logger.warning(
+                    "WebSocket connection closed. Reconnecting in 5 seconds..."
+                )
                 await asyncio.sleep(5)
             except Exception:
-                logger.exception("Error in copy trade listener. Reconnecting in 5 seconds...")
+                logger.exception(
+                    "Error in copy trade listener. Reconnecting in 5 seconds..."
+                )
                 await asyncio.sleep(5)
 
     async def _subscribe_to_wallets(self, websocket) -> None:
@@ -176,10 +179,8 @@ class CopyTradeListener(BaseTokenListener):
                         f"Subscription confirmed: {response_data.get('id', 'unknown')}"
                     )
                 elif "error" in response_data:
-                    logger.error(
-                        f"Subscription error: {response_data['error']}"
-                    )
-            except asyncio.TimeoutError:
+                    logger.error(f"Subscription error: {response_data['error']}")
+            except TimeoutError:
                 logger.warning("Timeout waiting for subscription confirmation")
 
     async def _ping_loop(self, websocket) -> None:
@@ -282,9 +283,7 @@ class CopyTradeListener(BaseTokenListener):
 
         return None
 
-    async def _handle_buy_signal(
-        self, parsed_tx, signature: str
-    ) -> None:
+    async def _handle_buy_signal(self, parsed_tx, signature: str) -> None:
         """Handle a buy signal from target wallet.
 
         Args:
@@ -309,9 +308,7 @@ class CopyTradeListener(BaseTokenListener):
         # TODO: Fetch full transaction, extract mint and create TokenInfo
         # TODO: Call token_callback with TokenInfo
 
-    async def _handle_sell_signal(
-        self, parsed_tx, signature: str
-    ) -> None:
+    async def _handle_sell_signal(self, parsed_tx, signature: str) -> None:
         """Handle a sell signal from target wallet.
 
         Args:

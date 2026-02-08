@@ -45,9 +45,13 @@ class ListenerFactory:
 
         if listener_type == "copy_trade":
             if not wss_endpoint:
-                raise ValueError("WebSocket endpoint is required for copy_trade listener")
+                raise ValueError(
+                    "WebSocket endpoint is required for copy_trade listener"
+                )
             if not target_wallets or len(target_wallets) == 0:
-                raise ValueError("At least one target wallet is required for copy_trade listener")
+                raise ValueError(
+                    "At least one target wallet is required for copy_trade listener"
+                )
 
             from monitoring.copy_trade_listener import CopyTradeListener
 
@@ -56,7 +60,9 @@ class ListenerFactory:
                 target_wallets=target_wallets,
                 platforms=platforms,
             )
-            logger.info(f"Created Copy Trade listener monitoring {len(target_wallets)} wallet(s)")
+            logger.info(
+                f"Created Copy Trade listener monitoring {len(target_wallets)} wallet(s)"
+            )
             return listener
 
         elif listener_type == "geyser":

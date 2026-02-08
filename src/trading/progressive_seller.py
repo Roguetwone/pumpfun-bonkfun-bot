@@ -8,8 +8,6 @@ with delays between each chunk to reduce market impact.
 import asyncio
 from typing import Any
 
-from solders.pubkey import Pubkey
-
 from interfaces.core import TokenInfo
 from trading.base import TradeResult
 from trading.platform_aware import PlatformAwareSeller
@@ -110,14 +108,10 @@ class ProgressiveSeller:
 
                     # Wait before next chunk (unless it's the last chunk)
                     if not is_last_chunk:
-                        logger.info(
-                            f"Waiting {self.delay}s before next chunk..."
-                        )
+                        logger.info(f"Waiting {self.delay}s before next chunk...")
                         await asyncio.sleep(self.delay)
                 else:
-                    logger.error(
-                        f"Chunk {chunk_num} failed: {result.error_message}"
-                    )
+                    logger.error(f"Chunk {chunk_num} failed: {result.error_message}")
                     # Continue with remaining chunks even if one fails
 
             except Exception as e:
@@ -125,7 +119,7 @@ class ProgressiveSeller:
                 # Create a failed result
                 failed_result = TradeResult(
                     success=False,
-                    error_message=f"Exception during chunk {chunk_num}: {str(e)}",
+                    error_message=f"Exception during chunk {chunk_num}: {e!s}",
                 )
                 results.append(failed_result)
 

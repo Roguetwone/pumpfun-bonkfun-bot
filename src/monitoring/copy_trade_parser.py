@@ -5,18 +5,13 @@ Parses transactions from target wallets to detect buy/sell activity
 on pump.fun and letsbonk.fun platforms.
 """
 
-import base64
 import struct
 from enum import Enum
 from typing import Any
 
 from solders.pubkey import Pubkey
-from solders.transaction import VersionedTransaction
 
-from core.pubkeys import SystemAddresses
-from interfaces.core import Platform, TokenInfo
-from platforms.pumpfun.address_provider import PumpFunAddresses
-from platforms.letsbonk.address_provider import LetsBonkAddresses
+from interfaces.core import Platform
 from utils.idl_parser import IDLParser
 from utils.logger import get_logger
 
@@ -169,11 +164,17 @@ class CopyTradeParser:
             Parsed transaction if it's a buy/sell, None otherwise
         """
         # Check for pump.fun transactions
-        if any("Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P invoke" in log for log in logs):
+        if any(
+            "Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P invoke" in log
+            for log in logs
+        ):
             return self._parse_pumpfun_transaction(logs, signature, target_wallet)
 
         # Check for letsbonk transactions
-        if any("Program PSwapYFWL2nZvug36PRoUkMb1FdWKepQ4njn9Vd6mqV invoke" in log for log in logs):
+        if any(
+            "Program PSwapYFWL2nZvug36PRoUkMb1FdWKepQ4njn9Vd6mqV invoke" in log
+            for log in logs
+        ):
             return self._parse_letsbonk_transaction(logs, signature, target_wallet)
 
         return None
@@ -363,7 +364,10 @@ class CopyTradeParser:
 
         if platform == Platform.PUMP_FUN and self._pumpfun_parser:
             # Check for buy
-            if hasattr(self, "_pumpfun_buy_disc_int") and discriminator == self._pumpfun_buy_disc_int:
+            if (
+                hasattr(self, "_pumpfun_buy_disc_int")
+                and discriminator == self._pumpfun_buy_disc_int
+            ):
                 # Parse buy instruction data
                 # Buy format: discriminator (8 bytes) + amount (8 bytes) + maxSolCost (8 bytes)
                 if len(instruction_data) >= 24:
@@ -378,7 +382,10 @@ class CopyTradeParser:
                     )
 
             # Check for sell
-            if hasattr(self, "_pumpfun_sell_disc_int") and discriminator == self._pumpfun_sell_disc_int:
+            if (
+                hasattr(self, "_pumpfun_sell_disc_int")
+                and discriminator == self._pumpfun_sell_disc_int
+            ):
                 # Parse sell instruction data
                 # Sell format: discriminator (8 bytes) + amount (8 bytes) + minSolOutput (8 bytes)
                 if len(instruction_data) >= 24:
@@ -394,7 +401,10 @@ class CopyTradeParser:
 
         elif platform == Platform.LETS_BONK and self._letsbonk_parser:
             # Check for swap
-            if hasattr(self, "_letsbonk_buy_disc_int") and discriminator == self._letsbonk_buy_disc_int:
+            if (
+                hasattr(self, "_letsbonk_buy_disc_int")
+                and discriminator == self._letsbonk_buy_disc_int
+            ):
                 return CopyTradeTransaction(
                     transaction_type=TransactionType.BUY,
                     platform=Platform.LETS_BONK,
