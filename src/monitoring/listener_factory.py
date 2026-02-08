@@ -21,17 +21,19 @@ class ListenerFactory:
         geyser_auth_type: str = "x-token",
         pumpportal_url: str = "wss://pumpportal.fun/api/data",
         platforms: list[Platform] | None = None,
+        target_wallets: list[str] | None = None,
     ) -> BaseTokenListener:
         """Create a token listener based on the specified type.
 
         Args:
-            listener_type: Type of listener ('logs', 'blocks', 'geyser', or 'pumpportal')
-            wss_endpoint: WebSocket endpoint URL (for logs/blocks listeners)
+            listener_type: Type of listener ('logs', 'blocks', 'geyser', 'pumpportal', or 'copy_trade')
+            wss_endpoint: WebSocket endpoint URL (for logs/blocks/copy_trade listeners)
             geyser_endpoint: Geyser gRPC endpoint URL (for geyser listener)
             geyser_api_token: Geyser API token (for geyser listener)
             geyser_auth_type: Geyser authentication type
             pumpportal_url: PumpPortal WebSocket URL (for pumpportal listener)
             platforms: List of platforms to monitor (if None, monitor all)
+            target_wallets: List of wallet addresses to monitor (for copy_trade listener)
 
         Returns:
             Configured token listener
@@ -41,7 +43,29 @@ class ListenerFactory:
         """
         listener_type = listener_type.lower()
 
-        if listener_type == "geyser":
+        if listener_type == "copy_trade":
+            if not wss_endpoint:
+                raise ValueError(
+                    "WebSocket endpoint is required for copy_trade listener"
+                )
+            if not target_wallets or len(target_wallets) == 0:
+                raise ValueError(
+                    "At least one target wallet is required for copy_trade listener"
+                )
+
+            from monitoring.copy_trade_listener import CopyTradeListener
+
+            listener = CopyTradeListener(
+                wss_endpoint=wss_endpoint,
+                target_wallets=target_wallets,
+                platforms=platforms,
+            )
+            logger.info(
+                f"Created Copy Trade listener monitoring {len(target_wallets)} wallet(s)"
+            )
+            return listener
+
+        elif listener_type == "geyser":
             if not geyser_endpoint or not geyser_api_token:
                 raise ValueError(
                     "Geyser endpoint and API token are required for geyser listener"
@@ -124,7 +148,7 @@ class ListenerFactory:
         else:
             raise ValueError(
                 f"Invalid listener type '{listener_type}'. "
-                f"Must be one of: 'logs', 'blocks', 'geyser', 'pumpportal'"
+                f"Must be one of: 'logs', 'blocks', 'geyser', 'pumpportal', 'copy_trade'"
             )
 
     @staticmethod
@@ -134,7 +158,7 @@ class ListenerFactory:
         Returns:
             List of supported listener type strings
         """
-        return ["logs", "blocks", "geyser", "pumpportal"]
+        return ["logs", "blocks", "geyser", "pumpportal", "copy_trade"]
 
     @staticmethod
     def get_platform_compatible_listeners(platform: Platform) -> list[str]:
@@ -147,11 +171,11 @@ class ListenerFactory:
             List of compatible listener types
         """
         if platform == Platform.PUMP_FUN:
-            return ["logs", "blocks", "geyser", "pumpportal"]
+            return ["logs", "blocks", "geyser", "pumpportal", "copy_trade"]
         elif platform == Platform.LETS_BONK:
-            return ["blocks", "geyser", "pumpportal"]  # Added pumpportal support
+            return ["blocks", "geyser", "pumpportal", "copy_trade"]
         else:
-            return ["blocks", "geyser"]  # Default universal listeners
+            return ["blocks", "geyser", "copy_trade"]  # Default universal listeners
 
     @staticmethod
     def get_pumpportal_supported_platforms() -> list[Platform]:

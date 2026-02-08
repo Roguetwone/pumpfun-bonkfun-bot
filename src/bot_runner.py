@@ -89,8 +89,14 @@ async def start_bot(config_path: str):
             stop_loss_percentage=cfg["trade"].get("stop_loss_percentage"),
             max_hold_time=cfg["trade"].get("max_hold_time"),
             price_check_interval=cfg["trade"].get("price_check_interval", 10),
+            # Progressive selling configuration
+            progressive_sell_chunks=cfg["trade"].get("progressive_sell_chunks"),
+            progressive_sell_delay=cfg["trade"].get("progressive_sell_delay", 30),
             # Listener configuration
             listener_type=cfg["filters"]["listener_type"],
+            # Copy trade configuration
+            target_wallets=cfg["filters"].get("target_wallets"),
+            copy_selling=cfg["filters"].get("copy_selling", False),
             # Geyser configuration (if applicable)
             geyser_endpoint=cfg.get("geyser", {}).get("endpoint"),
             geyser_api_token=cfg.get("geyser", {}).get("api_token"),

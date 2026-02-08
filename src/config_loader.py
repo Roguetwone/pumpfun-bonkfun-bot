@@ -11,6 +11,9 @@ from dotenv import load_dotenv
 
 from interfaces.core import Platform
 
+# Tolerance for floating point comparison when validating chunk sums
+CHUNK_SUM_TOLERANCE = 0.001
+
 # Existing validation rules (keeping all existing ones)
 REQUIRED_FIELDS = [
     "name",
@@ -73,16 +76,22 @@ CONFIG_VALIDATION_RULES = [
 
 # Valid values for enum-like fields
 VALID_VALUES = {
-    "filters.listener_type": ["logs", "blocks", "geyser", "pumpportal"],
+    "filters.listener_type": ["logs", "blocks", "geyser", "pumpportal", "copy_trade"],
     "cleanup.mode": ["disabled", "on_fail", "after_sell", "post_session"],
-    "trade.exit_strategy": ["time_based", "tp_sl", "manual"],
+    "trade.exit_strategy": [
+        "time_based",
+        "tp_sl",
+        "manual",
+        "progressive",
+        "copy_sell",
+    ],
     "platform": ["pump_fun", "lets_bonk"],
 }
 
 # Platform-specific listener compatibility
 PLATFORM_LISTENER_COMPATIBILITY = {
-    Platform.PUMP_FUN: ["logs", "blocks", "geyser", "pumpportal"],
-    Platform.LETS_BONK: ["blocks", "geyser", "pumpportal"],
+    Platform.PUMP_FUN: ["logs", "blocks", "geyser", "pumpportal", "copy_trade"],
+    Platform.LETS_BONK: ["blocks", "geyser", "pumpportal", "copy_trade"],
 }
 
 
@@ -184,6 +193,51 @@ def validate_config(config: dict) -> None:
             raise ValueError(
                 "Cannot enable both dynamic and fixed priority fees simultaneously"
             )
+    except ValueError as e:
+        if "Missing required config key" not in str(e):
+            raise
+
+    # Copy trade specific validation
+    try:
+        listener_type = get_nested_value(config, "filters.listener_type")
+        if listener_type == "copy_trade":
+            # Validate target_wallets is provided and non-empty
+            target_wallets = config.get("filters", {}).get("target_wallets")
+            if (
+                not target_wallets
+                or not isinstance(target_wallets, list)
+                or len(target_wallets) == 0
+            ):
+                raise ValueError(
+                    "filters.target_wallets must be a non-empty list when using copy_trade listener"
+                )
+
+            # Validate copy_selling flag if present
+            copy_selling = config.get("filters", {}).get("copy_selling")
+            if copy_selling is not None and not isinstance(copy_selling, bool):
+                raise ValueError("filters.copy_selling must be a boolean")
+
+            # Validate progressive selling parameters if exit_strategy is progressive
+            exit_strategy = config.get("trade", {}).get("exit_strategy")
+            if exit_strategy == "progressive":
+                chunks = config.get("trade", {}).get("progressive_sell_chunks")
+                if chunks:
+                    if not isinstance(chunks, list) or len(chunks) == 0:
+                        raise ValueError(
+                            "trade.progressive_sell_chunks must be a non-empty list"
+                        )
+                    if abs(sum(chunks) - 1.0) > CHUNK_SUM_TOLERANCE:
+                        raise ValueError(
+                            "trade.progressive_sell_chunks must sum to 1.0"
+                        )
+
+                delay = config.get("trade", {}).get("progressive_sell_delay")
+                if delay is not None and (
+                    not isinstance(delay, (int, float)) or delay < 0
+                ):
+                    raise ValueError(
+                        "trade.progressive_sell_delay must be a non-negative number"
+                    )
     except ValueError as e:
         if "Missing required config key" not in str(e):
             raise
