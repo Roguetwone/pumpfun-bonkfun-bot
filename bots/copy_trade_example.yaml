@@ -1,0 +1,104 @@
+# Copy Trading Bot Configuration
+# This bot mirrors trades from target wallet(s) on pump.fun or letsbonk.fun
+
+# Bot identification and connection settings
+name: "copy-trader"
+env_file: ".env"
+rpc_endpoint: "${SOLANA_NODE_RPC_ENDPOINT}"
+wss_endpoint: "${SOLANA_NODE_WSS_ENDPOINT}"
+private_key: "${SOLANA_PRIVATE_KEY}"
+
+# Set to false by default - enable when ready to use
+enabled: false
+separate_process: true
+
+# Platform: "pump_fun" or "lets_bonk"
+platform: "pump_fun"
+
+# Trading parameters
+trade:
+  buy_amount: 0.01 # Amount of SOL to spend when copying a buy
+  buy_slippage: 0.25 # Maximum acceptable price deviation (0.25 = 25%)
+  sell_slippage: 0.25
+  
+  # Exit strategy options:
+  # - "copy_sell": Mirror the target's sell transactions
+  # - "tp_sl": Use take profit/stop loss strategy independently
+  # - "time_based": Sell after a fixed time
+  # - "progressive": Sell in chunks (40%, 40%, 20%)
+  # - "manual": Keep positions open (no auto-sell)
+  exit_strategy: "copy_sell"
+  
+  # Progressive selling configuration (used when exit_strategy is "progressive")
+  # Chunks must sum to 1.0 (100%)
+  progressive_sell_chunks: [0.4, 0.4, 0.2]  # Sell 40%, 40%, 20%
+  progressive_sell_delay: 30  # Wait 30 seconds between chunks
+  
+  # Take profit/stop loss configuration (used when exit_strategy is "tp_sl")
+  take_profit_percentage: 0.5  # Take profit at 50% gain
+  stop_loss_percentage: 0.2    # Stop loss at 20% loss
+  max_hold_time: 300           # Maximum hold time in seconds
+  price_check_interval: 10     # Check price every 10 seconds
+  
+  # Extreme fast mode - not recommended for copy trading
+  extreme_fast_mode: false
+  extreme_fast_token_amount: 30
+
+# Priority fee configuration
+priority_fees:
+  enable_dynamic: false
+  enable_fixed: true
+  fixed_amount: 200_000  # Base fee in microlamports
+  extra_percentage: 0.0
+  hard_cap: 200_000
+
+# Compute unit limits
+compute_units:
+  # Default values work well for most cases
+  # buy: 100_000
+  # sell: 60_000
+  account_data_size: 12_500_000
+
+# Copy trading filters
+filters:
+  # Listener type MUST be "copy_trade" for copy trading
+  listener_type: "copy_trade"
+  
+  # Target wallet addresses to copy (list of wallet pubkeys)
+  # You can monitor multiple wallets - the bot will copy trades from any of them
+  target_wallets:
+    - "TARGET_WALLET_PUBKEY_1"  # Replace with actual wallet address
+    # - "TARGET_WALLET_PUBKEY_2"  # Uncomment to add more wallets
+  
+  # Copy selling behavior:
+  # - true: Mirror the target's sell transactions immediately
+  # - false: Use your own exit strategy (tp_sl, time_based, progressive, manual)
+  copy_selling: true
+  
+  # Standard filters (optional)
+  match_string: null  # Only copy trades for tokens matching this string
+  bro_address: null   # Only copy trades from specific creator
+  
+  # Token age filter
+  max_token_age: 0.001  # Maximum token age in seconds for processing
+  
+  # Trading modes
+  marry_mode: false  # Only buy, never sell
+  yolo_mode: false   # Continuously copy trades (vs single trade mode)
+
+# Retry and timeout settings
+retries:
+  max_attempts: 3
+  wait_after_creation: 5   # Shorter wait for copy trading
+  wait_after_buy: 5        # Used for time_based exit strategy
+  wait_before_new_token: 5 # Pause between trades in yolo mode
+
+# Account cleanup configuration
+cleanup:
+  mode: "post_session"      # Clean up token accounts after session
+  force_close_with_burn: false
+  with_priority_fee: false
+
+# Node provider configuration
+node:
+  max_rps: 25
