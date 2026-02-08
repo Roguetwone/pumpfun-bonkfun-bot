@@ -52,6 +52,9 @@ class UniversalTrader:
         geyser_api_token: str | None = None,
         geyser_auth_type: str = "x-token",
         pumpportal_url: str = "wss://pumpportal.fun/api/data",
+        # Copy trade configuration
+        target_wallets: list[str] | None = None,
+        copy_selling: bool = False,
         # Trading configuration
         extreme_fast_mode: bool = False,
         extreme_fast_token_amount: int = 30,
@@ -61,6 +64,9 @@ class UniversalTrader:
         stop_loss_percentage: float | None = None,
         max_hold_time: int | None = None,
         price_check_interval: int = 10,
+        # Progressive selling configuration
+        progressive_sell_chunks: list[float] | None = None,
+        progressive_sell_delay: int = 30,
         # Priority fee configuration
         enable_dynamic_priority_fee: bool = False,
         enable_fixed_priority_fee: bool = True,
@@ -156,6 +162,7 @@ class UniversalTrader:
             geyser_auth_type=geyser_auth_type,
             pumpportal_url=pumpportal_url,
             platforms=[self.platform],  # Only listen for our platform
+            target_wallets=target_wallets,  # For copy trade listener
         )
 
         # Trading parameters
@@ -172,6 +179,27 @@ class UniversalTrader:
         self.stop_loss_percentage = stop_loss_percentage
         self.max_hold_time = max_hold_time
         self.price_check_interval = price_check_interval
+
+        # Copy trading parameters
+        self.target_wallets = target_wallets
+        self.copy_selling = copy_selling
+
+        # Progressive selling parameters
+        self.progressive_sell_chunks = progressive_sell_chunks
+        self.progressive_sell_delay = progressive_sell_delay
+
+        # Initialize progressive seller if needed
+        if self.exit_strategy == "progressive":
+            from trading.progressive_seller import ProgressiveSeller
+
+            self.progressive_seller = ProgressiveSeller(
+                seller=self.seller,
+                chunks=progressive_sell_chunks,
+                delay=progressive_sell_delay,
+            )
+            logger.info(
+                f"Progressive seller initialized: {self.progressive_seller.get_chunk_info()}"
+            )
 
         # Timing parameters
         self.wait_time_after_creation = wait_time_after_creation
@@ -467,6 +495,14 @@ class UniversalTrader:
                 await self._handle_tp_sl_exit(token_info, buy_result)
             elif self.exit_strategy == "time_based":
                 await self._handle_time_based_exit(token_info, buy_result)
+            elif self.exit_strategy == "progressive":
+                await self._handle_progressive_exit(token_info, buy_result)
+            elif self.exit_strategy == "copy_sell":
+                # For copy_sell, we don't automatically sell
+                # Selling will be triggered by target wallet's sell signal
+                logger.info(
+                    "Copy sell exit strategy - will sell when target wallet sells"
+                )
             elif self.exit_strategy == "manual":
                 logger.info("Manual exit strategy - position will remain open")
         else:
@@ -554,6 +590,60 @@ class UniversalTrader:
         else:
             logger.error(
                 f"Failed to sell {token_info.symbol}: {sell_result.error_message}"
+            )
+
+    async def _handle_progressive_exit(
+        self, token_info: TokenInfo, buy_result: TradeResult
+    ) -> None:
+        """Handle progressive selling exit strategy.
+
+        Args:
+            token_info: Token information
+            buy_result: Result from the buy operation (contains token amount)
+        """
+        logger.info(
+            f"Starting progressive sell for {token_info.symbol} "
+            f"({buy_result.amount} tokens)"
+        )
+
+        # Execute progressive sell
+        results = await self.progressive_seller.execute_progressive_sell(
+            token_info=token_info,
+            total_token_amount=buy_result.amount,
+            token_price=buy_result.price,
+        )
+
+        # Log each chunk result
+        for i, result in enumerate(results):
+            if result.success:
+                self._log_trade(
+                    f"sell_chunk_{i + 1}",
+                    token_info,
+                    result.price,
+                    result.amount,
+                    result.tx_signature,
+                )
+
+        # Check if all chunks succeeded
+        successful_chunks = sum(1 for r in results if r.success)
+        if successful_chunks == len(results):
+            logger.info(
+                f"Progressive sell completed successfully: all {len(results)} chunks sold"
+            )
+            # Close ATA if enabled
+            await handle_cleanup_after_sell(
+                self.solana_client,
+                self.wallet,
+                token_info.mint,
+                token_info.token_program_id,
+                self.priority_fee_manager,
+                self.cleanup_mode,
+                self.cleanup_with_priority_fee,
+                self.cleanup_force_close_with_burn,
+            )
+        else:
+            logger.warning(
+                f"Progressive sell partially completed: {successful_chunks}/{len(results)} chunks successful"
             )
 
     async def _monitor_position_until_exit(
