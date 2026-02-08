@@ -192,6 +192,12 @@ class UniversalTrader:
         if self.exit_strategy == "progressive":
             from trading.progressive_seller import ProgressiveSeller
 
+            # Log if using default chunks
+            if progressive_sell_chunks is None:
+                logger.info(
+                    "Progressive selling configured but no chunks specified, using defaults: [0.4, 0.4, 0.2]"
+                )
+
             self.progressive_seller = ProgressiveSeller(
                 seller=self.seller,
                 chunks=progressive_sell_chunks,

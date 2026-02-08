@@ -286,30 +286,33 @@ class CopyTradeListener(BaseTokenListener):
     async def _handle_buy_signal(self, parsed_tx, signature: str) -> None:
         """Handle a buy signal from target wallet.
 
+        Note: This is a basic implementation that detects buy signals but does not
+        yet fully integrate with the trading system. Full implementation requires:
+        1. Fetching the complete transaction from RPC
+        2. Extracting mint address and creating TokenInfo object
+        3. Calling token_callback to trigger the buy
+
         Args:
             parsed_tx: Parsed transaction
             signature: Transaction signature
         """
-        # For a buy signal, we need to extract token information
-        # and call the token callback so UniversalTrader can execute a buy
-
-        # Try to extract mint from transaction
-        # This is a simplified version - in production you'd need to
-        # fetch the full transaction and parse it more thoroughly
         logger.info(
             f"Buy signal detected: {parsed_tx.sol_amount} lamports, "
             f"platform: {parsed_tx.platform.value if parsed_tx.platform else 'unknown'}"
         )
-
-        # For now, we'll need to fetch the full transaction to get complete token info
-        # This will be handled in the listener integration with UniversalTrader
-        # The callback pattern needs adjustment for copy trading
-
-        # TODO: Fetch full transaction, extract mint and create TokenInfo
-        # TODO: Call token_callback with TokenInfo
+        logger.warning(
+            "Copy trade buy signal detected but full transaction parsing is not yet implemented. "
+            "This feature requires additional development to fetch and parse complete transaction data."
+        )
 
     async def _handle_sell_signal(self, parsed_tx, signature: str) -> None:
         """Handle a sell signal from target wallet.
+
+        Note: This is a basic implementation that detects sell signals but does not
+        yet fully integrate with the trading system. Full implementation requires:
+        1. Extracting which token was sold
+        2. Checking if we hold that token
+        3. Executing sell if copy_selling is enabled
 
         Args:
             parsed_tx: Parsed transaction
@@ -319,10 +322,7 @@ class CopyTradeListener(BaseTokenListener):
             f"Sell signal detected: {parsed_tx.sol_amount} lamports, "
             f"platform: {parsed_tx.platform.value if parsed_tx.platform else 'unknown'}"
         )
-
-        # For sell signals, we need to:
-        # 1. Extract which token was sold
-        # 2. Check if we hold that token
-        # 3. If yes and copy_selling is enabled, execute sell
-
-        # TODO: Implement sell signal handling in UniversalTrader integration
+        logger.warning(
+            "Copy trade sell signal detected but sell execution is not yet implemented. "
+            "This feature requires integration with position tracking and UniversalTrader."
+        )

@@ -15,6 +15,9 @@ from utils.logger import get_logger
 
 logger = get_logger(__name__)
 
+# Tolerance for floating point comparison when validating chunk sums
+CHUNK_SUM_TOLERANCE = 0.001
+
 
 class ProgressiveSeller:
     """Sells positions progressively in multiple chunks."""
@@ -39,7 +42,7 @@ class ProgressiveSeller:
 
         # Validate chunks sum to 1.0
         total = sum(self.chunks)
-        if abs(total - 1.0) > 0.001:  # Allow small floating point error
+        if abs(total - 1.0) > CHUNK_SUM_TOLERANCE:
             raise ValueError(
                 f"Chunks must sum to 1.0, got {total}. Chunks: {self.chunks}"
             )

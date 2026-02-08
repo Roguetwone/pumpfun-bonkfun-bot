@@ -11,6 +11,9 @@ from dotenv import load_dotenv
 
 from interfaces.core import Platform
 
+# Tolerance for floating point comparison when validating chunk sums
+CHUNK_SUM_TOLERANCE = 0.001
+
 # Existing validation rules (keeping all existing ones)
 REQUIRED_FIELDS = [
     "name",
@@ -223,9 +226,7 @@ def validate_config(config: dict) -> None:
                         raise ValueError(
                             "trade.progressive_sell_chunks must be a non-empty list"
                         )
-                    if (
-                        abs(sum(chunks) - 1.0) > 0.001
-                    ):  # Allow small floating point error
+                    if abs(sum(chunks) - 1.0) > CHUNK_SUM_TOLERANCE:
                         raise ValueError(
                             "trade.progressive_sell_chunks must sum to 1.0"
                         )

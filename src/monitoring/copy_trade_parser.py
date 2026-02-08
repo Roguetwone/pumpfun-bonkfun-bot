@@ -358,6 +358,9 @@ class CopyTradeParser:
             Parsed transaction or None
         """
         if len(instruction_data) < 8:
+            logger.debug(
+                f"Instruction data too short ({len(instruction_data)} bytes) to parse discriminator"
+            )
             return None
 
         discriminator = struct.unpack("<Q", instruction_data[:8])[0]
